@@ -1,5 +1,5 @@
 import {dictionary,inspectHymmnos,prefixFor,prefixForUnit} from './catalog.js';
-import {lexical,verbChoice,outsideScope,byWord,personForms} from './lexicon.js';
+import {lexical,verbChoice,outsideScope,byWord,personForms,personOf} from './lexicon.js';
 import {splitUnits,parseUnit} from './parse.js';
 
 const unique=a=>[...new Set(a)];
@@ -121,12 +121,31 @@ function frameSummary(frame){
  if(frame.kind==='coordination')return {kind:frame.kind,relation:frame.relation,children:frame.children.map(frameSummary)};
  const {tokens,original,issues,...summary}=frame;return summary;
 }
+function replaceWords(original,options,analyze,prefix){
+ const tokens=analyze(original).tokens||[], words=[], pairs=[], missing=[], usedIds=[];
+ for(let i=0;i<tokens.length;i++){
+  const t=tokens[i], next=tokens[i+1];
+  if(/^(J|E|SF|SP|SS|SO|SW|SE)/u.test(t.pos))continue;
+  let stem=t.text, kind=t.pos.startsWith('VV')?'verb':t.pos.startsWith('VA')?'adjective':'noun';
+  if(/^(NNG|NNP|XR)$/u.test(t.pos)&&next&&['XSV','XSA'].includes(next.pos)){
+   stem+=next.text;kind=next.pos==='XSV'?'verb':'adjective';i++;
+  }
+  const person=personOf(stem);
+  const fixed=person?personForms[person].object:new Map(Object.entries({마법:'sosar',수호:'guard',방어하:'khal',언제나:'yanje',영원히:'yanje',함께:'pitod',곁:'pitod',옆:'pitod',않:'na',못:'na',안:'na',부르:'hymme'})).get(stem);
+  const entry=fixed?byWord(fixed,options.scope):lexical(stem,kind,options.scope);
+  if(!entry){missing.push(stem);continue;}
+  words.push(entry.word);usedIds.push(entry.id);pairs.push(stem+' → '+entry.word);
+ }
+ if(!words.length&&!missing.length)missing.push(original);
+ return {original,text:words.length?join(prefix,words)+'.':'',meaning:pairs.join(' / ')||'대응하는 단어를 찾지 못했어요.',usedIds:unique(usedIds),unresolved:unique(missing),approximations:[],notes:['한국어 어순으로 나열한 단어입니다. 조사·어미를 생략해 문법과 시제·부정이 달라질 수 있어요.'],syntax:'fragment',wordReplacement:true};
+}
 export function generateLocal(options,analyze){
  if(!options||typeof options.text!=='string'||!options.text.trim()||options.text.length>2000)throw new Error('문장은 1~2,000자 이내로 입력해 주세요.');
- if(!['standard','central'].includes(options.scope)||!['close','poetic'].includes(options.style)||!['lyrics','sentence'].includes(options.format))throw new Error('작성 설정을 확인해 주세요.');
+ if(!['standard','central'].includes(options.scope)||!['close','poetic','words'].includes(options.style)||!['lyrics','sentence'].includes(options.format))throw new Error('작성 설정을 확인해 주세요.');
  const lockedPrefix=prefixFor(options.emotion);const inputUnits=splitUnits(options.text,options.format);const start=performance.now();
  const lines=inputUnits.map((original,index)=>{
   const c=context();const prefix=prefixForUnit(options,index);
+  if(options.style==='words'&&/[가-힣]/u.test(original))return replaceWords(original,options,analyze,prefix);
   if(options.format==='lyrics'&&splitUnits(original,'sentence').length>1){
    const inner=generateLocal({...options,text:original,format:'sentence',emotion:{...options.emotion,enabled:!!prefix},emotionScope:'first'},analyze).lines;
    return {original,text:inner.some(l=>!l.text)?'':inner.map(l=>l.text).join(' '),meaning:inner.map(l=>l.meaning).join(' / '),usedIds:unique(inner.flatMap(l=>l.usedIds)),unresolved:unique(inner.flatMap(l=>l.unresolved)),approximations:unique(inner.flatMap(l=>l.approximations)),notes:unique(inner.flatMap(l=>l.notes)),syntax:'sentence',structure:{kind:'sequence',children:inner.map(l=>l.structure)}};
@@ -146,5 +165,5 @@ export function generateLocal(options,analyze){
   const usedIds=unique(text?checked.entries.map(e=>e.id):c.ids);
   return {original,text,meaning:result.meaning||'뜻의 관계를 확정하지 못했습니다.',contextMeaning:result.contextMeaning||'',syntax:result.syntax||'sentence',usedIds,unresolved:unique(c.unresolved),approximations:unique(c.approximations),notes:unique(c.notes),structure:frameSummary(frame)};
  });
- return {lines,engine:'dictionary',model:'브라우저 문장 엔진',createdAt:new Date().toISOString(),input:options.text,prefix:lockedPrefix,emotionScope:options.emotionScope||'each',format:options.format,elapsedMs:Math.round(performance.now()-start),notes:['한국어 형태소 분석과 문장 관계 규칙으로 만든 초안입니다. 입력 문장은 기기 밖으로 전송하지 않습니다.','표준계열 사전의 등재 어휘만 사용합니다. 문법·관용 표현의 자연성에는 검토가 필요합니다.','시제·의지·수식의 정밀도가 부족한 부분과 뜻을 바꾼 부분을 구분해 표시합니다.']};
+ return {lines,engine:'dictionary',model:'브라우저 문장 엔진',createdAt:new Date().toISOString(),input:options.text,prefix:lockedPrefix,emotionScope:options.emotionScope||'each',format:options.format,elapsedMs:Math.round(performance.now()-start),notes:options.style==='words'?['단어 치환 초안입니다. 입력 순서를 유지하고 사전에 없는 말은 미반영 항목에 표시합니다.']:['한국어 형태소 분석과 문장 관계 규칙으로 만든 초안입니다. 입력 문장은 기기 밖으로 전송하지 않습니다.','표준계열 사전의 등재 어휘만 사용합니다. 문법·관용 표현의 자연성에는 검토가 필요합니다.','시제·의지·수식의 정밀도가 부족한 부분과 뜻을 바꾼 부분을 구분해 표시합니다.']};
 }

@@ -5,6 +5,7 @@ for(const file of textFiles){
  const text=fs.readFileSync(file,'utf8');
  assert.ok(!/sk-(?:proj-)?[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}/u.test(text),'Credential-like value found: '+file);
  assert.ok(!/api\.openai\.com|\/api\/(?:generate|status)|localhost:\d+|127\.0\.0\.1:\d+/u.test(text),'Server dependency found: '+file);
+ assert.ok(!/chatgpt\.site|기존 GPT 작업실/u.test(text),'Private workspace reference: '+file);
  assert.ok(!/fonts\.googleapis\.com|fonts\.gstatic\.com/u.test(text),'External font dependency: '+file);
 }
 const index=fs.readFileSync('dist/index.html','utf8');assert.ok(/lang="ko"/u.test(index));
