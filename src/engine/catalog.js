@@ -70,18 +70,30 @@ function stems(e) {
   const verb = [2, 9, 11, 22].includes(e.classId);
   return [...aliases[e.word] || [], ...korean.map((s) => verb ? s.replace(/다$/u, "") : s), ...e.meaning.toLowerCase().split(/[,;()]+/).map((s) => s.trim()).filter((s) => s.length > 2), e.word].filter(Boolean);
 }
+export const parts = [
+  ["verb", "동사", [2,9,11,22]],
+  ["noun", "명사", [4,9,10,19,24]],
+  ["adjective", "형용사", [8,10,11,20]],
+  ["adverb", "부사", [3,19,20,23,25]],
+  ["pronoun", "대명사", [15]],
+  ["conjunction", "접속사", [5,21]],
+  ["preposition", "전치사", [6,17,21,24,25]],
+  ["particle", "조사", [12,17,22,23]],
+  ["interjection", "감탄사", [16]],
+  ["phrase", "구문", [18]],
+  ["emotion", "감정구", [7,13,14]],
+  ["all", "전체", null]
+];
 function searchEntries(query, { scope = "all", part = "all", favorites = [], onlyFavorites = false } = {}) {
   const q = normalize(query);
+  const classes = parts.find(([key]) => key === part)?.[2];
   const favoriteSet = new Set(favorites);
   return dictionary.filter((e) => {
     if (scope === "standard" && !inScope(e, "standard")) return false;
     if (scope === "central" && !inScope(e, "central")) return false;
     if (scope === "pastalie" && e.grammarFamily !== "pastalie") return false;
     if (scope === "unofficial" && !e.unofficial) return false;
-    if (part === "noun" && ![4, 9, 10, 19, 24].includes(e.classId)) return false;
-    if (part === "verb" && ![2, 9, 11, 22].includes(e.classId)) return false;
-    if (part === "emotion" && ![7, 13, 14].includes(e.classId)) return false;
-    if (part === "adjective" && ![8, 10, 11, 20].includes(e.classId)) return false;
+    if (classes && !classes.includes(e.classId)) return false;
     if (onlyFavorites && !favoriteSet.has(e.id)) return false;
     return !q || normalize([e.word, e.meaning, e.glossKo, e.japanese, e.kana, e.romaji, ...aliases[e.word] || []].join(" ")).includes(q);
   }).sort((a, b) => {

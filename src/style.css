@@ -31,3 +31,11 @@
 .editor-panel .composer-words{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:8px;margin:12px 0}
 .editor-panel .composer-words>div{padding:9px;min-width:0;overflow-wrap:anywhere}
 .editor-panel .composer-words .icon-button{padding:0}
+.picker .part-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin-top:8px}
+.picker .part-grid button{padding:9px 0;color:var(--text)}
+.picker .part-grid button[aria-pressed=true]{background:var(--brand);color:var(--surface)}
+@media(max-width:1000px){.picker .part-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.feedback-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:6px 9px;border-radius:9px;color:var(--brand);font-size:12px;text-decoration:none;white-space:nowrap;background:var(--soft)}
+.feedback-link:hover{text-decoration:underline}
+@media(max-width:900px){.header-tools .feedback-link span{display:none}.header-tools .feedback-link{min-width:36px}}
+@media(max-width:360px){.header-tools{gap:1px}.header-inner{column-gap:4px}}
